@@ -72,7 +72,8 @@ export interface PracticeQuestion extends QuestionRules {
   concept?: PracticeConcept
   item?: { id: string; version: string; keyVersion: string; origin: 'generated' | 'imported' | 'reviewed'; references?: string[] }
   generationMs?: number
-  masteryCheck?: { version: 1; conceptKey: string; verification?: 'none' }
+  // 'none' marks questions generated before key checks; they keep counting as they always did.
+  masteryCheck?: { version: 1; conceptKey: string; verification?: 'none' | 'agreed' | 'disagreed' | 'unsupported' | 'failed' }
 }
 
 export interface PracticeTopic {
@@ -129,6 +130,7 @@ export interface PracticeMasteryRecord {
   assisted: boolean
   statementFingerprint: string
   evidenceFingerprint: string
+  keyUnconfirmed?: true
 }
 
 export interface PracticeReference {

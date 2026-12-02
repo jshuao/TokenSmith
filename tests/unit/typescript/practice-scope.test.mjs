@@ -14,13 +14,14 @@ const session = () => ({ id: 'new', title: 'Chapter', createdAt: '2026-11-13', d
   modelId: model.id, modelSettings: { maxLength: 2048 }, topics, questions: [], currentIndex: 0 })
 const signal = () => new AbortController().signal
 const inventory = { version: 3, complete: true, indexRevision: 'r1', topics }
-function harness(history = []) {
+// verification stands in for the main process's key check ('missing' omits it); by default it agrees.
+function harness(history = [], verification = 'agreed') {
   const requests = []
   const bridge = { loadTopicInventory: async () => inventory, searchLibrary: () => { throw Error('Unexpected retrieval call') },
     sendChatMessage: async request => {
       requests.push(request)
       const source = request.retrievedSources[0]
-      return { sources: request.retrievedSources, text: JSON.stringify({ objective: source.excerpt, question: source.excerpt,
+      return { ...(verification === 'missing' ? {} : { keyVerification: verification }), sources: request.retrievedSources, text: JSON.stringify({ objective: source.excerpt, question: source.excerpt,
         assumptions: [], criteria: [{ id: 'c1', description: source.excerpt, evidence: [{ sourceKey: practiceSourceKey(source), quote: source.excerpt }] }],
         explanation: source.excerpt, correctAnswer: JSON.parse(request.prompt).targetAnswer }) }
     } }
@@ -110,4 +111,28 @@ test('unavailable scope, cancellation and failed generation never make extra cal
   assert.equal(calls, 1); assert.equal(s.questions.length, 0)
   assert.equal(practiceQuestionPlan(s).totalQuestions, before)
   assert.equal(practiceQuestionPlan({ ...s, documents: [] }).source, undefined)
+})
+
+test('only answers whose key the backend confirmed change mastery, also after deletion', async () => {
+  for (const verification of ['disagreed', 'unsupported', 'failed', 'missing']) {
+    const { client } = harness([], verification)
+    const s = await client.prepareTopic(session(), signal())
+    const q = await client.question(s, verification, signal(), remember(s))
+    assert.equal(q.masteryCheck.verification, verification === 'missing' ? 'failed' : verification)
+    assert.equal(gradeTrueFalse(q, q.correctAnswer ? 'True' : 'False').correct, true, 'Grading still uses the generated key')
+    answer(s, q, true)
+    const row = practiceMastery([s]).get(JSON.stringify([q.concept.courseId, q.concept.id]))
+    assert.deepEqual([row.score, row.answers], [null, 0])
+    const cleared = removePracticeHistory({ mode: 'practice', sessions: [s] })
+    assert.deepEqual(practiceMastery([], [], cleared.masteryRecords), practiceMastery([s]))
+  }
+})
+
+test('questions saved before key checks keep counting toward mastery', async () => {
+  const { client } = harness()
+  const s = await client.prepareTopic(session(), signal())
+  const q = await client.question(s, 'legacy', signal(), remember(s))
+  q.masteryCheck = { ...q.masteryCheck, verification: 'none' }
+  answer(s, q, true)
+  assert.equal(practiceMastery([s]).get(JSON.stringify([q.concept.courseId, q.concept.id])).answers, 1)
 })

@@ -156,7 +156,7 @@ window.tokensmith = {
       ],
       explanation: Array(params.has('long-explanation') ? 12 : 1).fill('Record each internal node while descending. If a leaf splits, use this path to update its parent and continue upward if necessary.').join('\n\n')
     }) : 'The path tells insertion where to propagate a split without searching from the root again.'
-    return { text, sources: request.retrievedSources || [] }
+    return { text, sources: request.retrievedSources || [], ...(binary ? { keyVerification: 'agreed' } : {}) }
   },
   getMarkdownForSource: async source => {
     calls.push({ kind: 'read-source', source })

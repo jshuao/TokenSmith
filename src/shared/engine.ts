@@ -75,6 +75,7 @@ export interface EngineChatResponse {
   latencyTrace?: LatencyTrace
   followUpSuggestions?: string[]
   followUpError?: string
+  keyVerification?: 'agreed' | 'disagreed' | 'unsupported' | 'failed'
 }
 
 export interface LibrarySearchResult {

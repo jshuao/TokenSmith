@@ -17,6 +17,7 @@ import { resolveRemoteChatQuestion } from './remote-chat-service'
 import type { ChatSource } from '../../shared/app-state'
 import { generateStudyQuestionSuggestions, listStudyEngines, sendStudyChatMessage } from './study-engine-core'
 import { generateOllamaStudyQuestionSuggestions, resolveOllamaChatQuestion, runOllamaStudyEngine } from './ollama-service'
+import { withKeyCheck } from './practice-key-check'
 import { questionSuggestionMessages, sourceContextBudgetForRequest, studyChatMessages } from './study-chat-format'
 
 async function withStarterSources(
@@ -51,11 +52,13 @@ export async function sendChatMessage(request: EngineChatRequest, options: Engin
     ...chatRequestLogDetails(request)
   })
 
-  const response = await sendStudyChatMessage(request, {
+  const run = (next: EngineChatRequest) => sendStudyChatMessage(next, {
     getPythonEngineHealth,
     generateOllamaStudyQuestionSuggestions,
     runOllamaStudyEngine
   }, options)
+  const generated = await run(request)
+  const response = request.practiceTask === 'true_false_question' ? await withKeyCheck(request, generated, run, options.signal) : generated
 
   writeTokenSmithLog('chat_response_context', {
     requestId: request.requestId,

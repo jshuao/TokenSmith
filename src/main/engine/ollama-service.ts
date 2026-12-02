@@ -958,9 +958,9 @@ async function verifiedOllamaChat(request: EngineChatRequest, baseUrl: string, m
     const preparationStarted = performance.now()
     const prepared = prepareStudyChatMessages(candidate)
     preparationDurationMs += performance.now() - preparationStarted
-    // Practice questions use the bounded, estimated source budget: one completion,
-    // without a token-generation probe, rewrite, or verification model call.
-    if (candidate.practiceTask === 'true_false_question') {
+    // Practice questions and their key checks use the bounded, estimated source budget:
+    // one completion each, without a token-generation probe or rewrite.
+    if (candidate.practiceTask === 'true_false_question' || candidate.practiceTask === 'true_false_key_check') {
       return { ...prepared, request: { ...candidate, retrievedSources: prepared.sources },
         promptPreparationSpan: promptPreparationSpan(preparationStartedAt, preparationDurationMs,
           request.retrievedSources?.length ?? 0, prepared.budget), preflightSpans }
@@ -1109,7 +1109,7 @@ export async function runOllamaStudyEngine(request: EngineChatRequest, options: 
   if (request.practiceTask) {
     const verified = await verifiedOllamaChat(runtimeRequest, baseUrl, modelName, options.signal)
     const text = await runOllamaChatCompletion(baseUrl, modelName, verified.messages, verified.request.modelSettings, {
-      format: practiceResponseSchema(request.practiceTask, request.practiceAllowedIds), temperature: request.practiceTask === 'chapter_topics' ? 0 : 0.3,
+      format: practiceResponseSchema(request.practiceTask, request.practiceAllowedIds), temperature: request.practiceTask === 'true_false_question' ? 0.3 : 0,
       thinking: false, signal: options.signal,
       timeoutMs: request.practiceTask === 'chapter_topics' ? 600_000 : undefined
     })

@@ -32,6 +32,12 @@ export function masteryEvidenceKey(question: Pick<PracticeQuestion, 'rubric'>): 
   return quotes?.length ? JSON.stringify([...new Set(quotes)].sort()) : undefined
 }
 
+// Only a key the independent check agreed with is trusted. Older questions predate checks.
+export function masteryKeyConfirmed(question: Pick<PracticeQuestion, 'masteryCheck'>): boolean {
+  const verification = question.masteryCheck?.verification
+  return verification === undefined || verification === 'none' || verification === 'agreed'
+}
+
 function learningRecords(sessions: PracticeSession[], corrections: ScoreCorrection[] = []): PracticeMasteryRecord[] {
   const records: PracticeMasteryRecord[] = []
   for (const { session, question, attempt, correct } of scoredPracticeResponses(sessions, corrections)) {
@@ -42,7 +48,8 @@ function learningRecords(sessions: PracticeSession[], corrections: ScoreCorrecti
     if (!claim) continue
     records.push({ version: masteryModel.version, id: JSON.stringify([session.id, question.id]),
       concept: question.concept, attemptId: attempt.id, submittedAt: attempt.submittedAt!, correct,
-      assisted: Boolean(attempt.assisted), statementFingerprint: topicHash(normalizeClaim(question.text)), evidenceFingerprint: topicHash(claim) })
+      assisted: Boolean(attempt.assisted), statementFingerprint: topicHash(normalizeClaim(question.text)), evidenceFingerprint: topicHash(claim),
+      ...(masteryKeyConfirmed(question) ? {} : { keyUnconfirmed: true as const }) })
   }
   return records
 }
@@ -76,6 +83,7 @@ export function practiceMastery(sessions: PracticeSession[], corrections: ScoreC
       answers: 0, correct: 0, withHelp: 0, repeated: 0, recentMistake: false }
     groups.set(key, row)
     if (record.assisted) { row.withHelp++; continue }
+    if (record.keyUnconfirmed) continue
     if (repeated) { row.repeated++; continue }
     Object.assign(row, updateMastery(row.evidence, record.correct))
     row.answers++; row.correct += Number(record.correct)

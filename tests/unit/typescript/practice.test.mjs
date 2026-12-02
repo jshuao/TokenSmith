@@ -312,11 +312,11 @@ test('rotation stays within the topic, wraps, and continues across sessions with
   let saved = { ...session, topic: { title: 'Splits', concept, sources: pool } }
   const requests = []
   const client = createPracticeClient({ sendChatMessage: async request => {
-    requests.push(request); return { text: JSON.stringify(trueFalseData), sources: request.retrievedSources }
+    requests.push(request); return { text: JSON.stringify(trueFalseData), sources: request.retrievedSources, keyVerification: 'agreed' }
   } }, model, settings, undefined, [unrelated, old], () => 0)
   for (let i = 0; i < 4; i++) {
     const result = await client.question(saved, String(i), new AbortController().signal, cursor => { saved = { ...saved, questionSourceCursor: cursor } })
-    assert.deepEqual(result.masteryCheck, { version: 1, conceptKey: JSON.stringify(['book', 'splits']), verification: 'none' })
+    assert.deepEqual(result.masteryCheck, { version: 1, conceptKey: JSON.stringify(['book', 'splits']), verification: 'agreed' })
   }
   assert.deepEqual(requests.map(r => r.retrievedSources[0].chunkId), ['ch.3', 'ch.1', 'ch.2', 'ch.3'])
   assert.deepEqual(JSON.parse(requests[0].prompt).previousQuestions, ['Old claim.'])

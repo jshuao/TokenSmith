@@ -71,7 +71,7 @@ async function setup(app, page) {
       const source = request.retrievedSources[0]
       const topic = topics.find(t => t.sources.some(s => s.chunkId === source.chunkId))
       const item = bank[topic.title][topic.sources.findIndex(s => s.chunkId === source.chunkId)]
-      return { sources: [source], text: JSON.stringify({ question: item.question, correctAnswer: item.key, objective: topic.title,
+      return { sources: [source], keyVerification: 'agreed', text: JSON.stringify({ question: item.question, correctAnswer: item.key, objective: topic.title,
         criteria: [{ id: 'c1', description: topic.title, evidence: [{ sourceKey: [source.materialId, source.documentId, source.chunkId].join(':'), quote: item.quote }] }],
         assumptions: [], explanation: item.explanation }) }
     })

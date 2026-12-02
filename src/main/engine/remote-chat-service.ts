@@ -246,7 +246,7 @@ export async function runRemoteStudyEngine(request: EngineChatRequest, options: 
   if (request.practiceTask) {
     const prepared = prepareStudyChatMessages(runtimeRequest)
     const text = await runRemoteChatCompletion(config, prepared.messages, {
-      temperature: 0.3, requireComplete: true, signal: options.signal
+      temperature: request.practiceTask === 'true_false_key_check' ? 0 : 0.3, requireComplete: true, signal: options.signal
     })
     return { engineId: 'tokensmith', modelName: request.model.name, text, sources: prepared.sources }
   }

@@ -112,7 +112,8 @@ export function createPracticeClient(bridge: TokenSmithBridge, model: LocalModel
       // claims based on wording, citations, novelty, topic judgment or target parity.
       const prepared = parsePracticeQuestion(reply.text, reply.sources)
       return { id: crypto.randomUUID(), ...prepared, focusSourceKey: sourceKey, requestedAnswer: targetAnswer,
-        ...(concept && conceptKey ? { concept, masteryCheck: { version: 1 as const, conceptKey, verification: 'none' as const } } : {}),
+        // The main process checks the key; a missing verdict must not count toward mastery.
+        ...(concept && conceptKey ? { concept, masteryCheck: { version: 1 as const, conceptKey, verification: reply.keyVerification ?? 'failed' } } : {}),
         draft: '', attempts: [] }
     }
   }
